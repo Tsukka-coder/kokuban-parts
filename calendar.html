@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>こくばんの月の表</title>
+<style>
+  /* ふちの色は Notion の背景に合わせる(ライト #ffffff / ダーク #191919) */
+  :root { --page:#ffffff; --bg:#f3f6f4; --head:#8fa596; --ink:#3d4a42; --sub:#a3b0a8; --today:#6f8a7a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page:#191919; --bg:#232a25; --head:#4f6656; --ink:#dfe6e1; --sub:#6d7a72; --today:#7d9c88; }
+  }
+  html, body { margin:0; background:var(--page); }
+  body { font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif; padding:4px; box-sizing:border-box; }
+  .card { border-radius:14px; overflow:hidden; background:var(--bg); max-width:320px; }
+  .head { background:var(--head); color:#fff; text-align:center; font-size:13px; padding:8px 0; letter-spacing:.05em; }
+  table { width:100%; border-collapse:collapse; text-align:center; font-size:12px; color:var(--ink); margin:4px 0 8px; }
+  th { font-weight:600; font-size:11px; color:var(--sub); padding:6px 0 4px; }
+  td { padding:5px 0; font-variant-numeric:tabular-nums; }
+  td.out { color:var(--sub); opacity:.6; }
+  td.today span { display:inline-block; min-width:22px; line-height:22px; border-radius:6px; background:var(--today); color:#fff; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head" id="head">—</div>
+  <table>
+    <thead><tr><th>M</th><th>T</th><th>W</th><th>T</th><th>F</th><th>S</th><th>S</th></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+</div>
+<script>
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function draw() {
+    const jst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
+    const y = jst.getFullYear(), m = jst.getMonth(), today = jst.getDate();
+    document.getElementById("head").textContent = MONTHS[m] + " " + y;
+    // 月曜はじまり。1日の前に前の月の日を入れる
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    const start = new Date(y, m, 1 - lead);
+    const days = new Date(y, m + 1, 0).getDate();
+    const weeks = Math.ceil((lead + days) / 7);
+    let html = "";
+    for (let w = 0; w < weeks; w++) {
+      html += "<tr>";
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start); d.setDate(start.getDate() + w * 7 + i);
+        const inMonth = d.getMonth() === m;
+        const cls = !inMonth ? "out" : (d.getDate() === today ? "today" : "");
+        html += '<td class="' + cls + '"><span>' + d.getDate() + "</span></td>";
+      }
+      html += "</tr>";
+    }
+    document.getElementById("body").innerHTML = html;
+  }
+  draw();
+  setInterval(draw, 10 * 60 * 1000); // 日付が変わったら描き直す
+</script>
+</body>
+</html>
