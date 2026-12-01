@@ -23,9 +23,11 @@
       radial-gradient(ellipse 40% 30% at 70% 30%, rgba(120,150,125,.45) 0%, transparent 70%),
       radial-gradient(ellipse 70% 35% at 50% 0%, rgba(205,222,214,.55) 0%, transparent 70%),
       linear-gradient(180deg, #6f8a7a 0%, #46604f 55%, #2d4034 100%); }
-  /* 好きな写真に替えるときは、bg.jpg を置いて下の行を有効にする */
+  /* 景色は bg.jpg(好きな写真に差し替えられる) */
   .clock { background:url("bg.jpg") center 60%/cover, #46604f; }
-  .clock::before { content:""; position:absolute; inset:0; background:rgba(0,0,0,.18); }
+  .clock::before { content:""; position:absolute; inset:0;
+    background:radial-gradient(ellipse 60% 75% at 50% 50%, rgba(0,0,0,.42) 0%, rgba(0,0,0,.22) 100%); }
+  .day, .date, .msg { text-shadow:0 1px 6px rgba(0,0,0,.6); }
   .clock > div { position:relative; }
   .day { letter-spacing:.35em; font-size:14px; font-weight:600; }
   .date { font-size:12px; opacity:.85; margin-top:2px; }
