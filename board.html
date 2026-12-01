@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>こくばんの時計と天気</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif; color:#eef3ef;
+    background:
+      radial-gradient(ellipse 45% 70% at 6% 85%, rgba(63,90,60,.95) 0%, transparent 70%),
+      radial-gradient(ellipse 45% 75% at 96% 70%, rgba(61,86,64,.95) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(160,185,170,.35) 0%, transparent 70%),
+      linear-gradient(180deg, #4b6151 0%, #2f4236 100%);
+    border-radius:10px; overflow:hidden; box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center; gap:28px; padding:16px 22px; }
+  .clock { text-align:center; flex:0 0 auto; }
+  .day { letter-spacing:.35em; font-size:13px; opacity:.9; }
+  .date { font-size:12px; opacity:.75; margin-top:2px; }
+  .time { font-size:clamp(34px, 8vw, 60px); font-weight:700; letter-spacing:.06em; margin:4px 0 2px;
+    font-variant-numeric: tabular-nums; }
+  .msg { font-size:12px; opacity:.8; font-style:italic; }
+  .wx { flex:1 1 auto; max-width:520px; background:rgba(255,255,255,.08); border-radius:10px; padding:10px 14px; }
+  .now { font-size:22px; font-weight:700; }
+  .now small { font-size:12px; font-weight:400; opacity:.75; margin-left:6px; }
+  .place { font-size:11px; opacity:.7; }
+  .week { display:grid; grid-template-columns:repeat(7, 1fr); text-align:center; gap:2px; margin-top:8px; }
+  .d { font-size:11px; opacity:.85; }
+  .d i { display:block; font-style:normal; font-size:17px; margin:2px 0; }
+  .d b { font-size:12px; }
+  .d span { opacity:.65; font-size:11px; }
+  .src { font-size:9px; opacity:.5; text-align:right; margin-top:4px; }
+  /* スマホ・せまい枠では縦に並べる */
+  @media (max-width: 560px) {
+    body { flex-direction:column; gap:12px; padding:14px 12px; }
+    .wx { width:100%; box-sizing:border-box; }
+  }
+</style>
+</head>
+<body>
+<div class="clock">
+  <div class="day" id="day">—</div>
+  <div class="date" id="date">—</div>
+  <div class="time" id="time">--:--:--</div>
+  <div class="msg">一歩ずつ、前へ。</div>
+</div>
+<div class="wx">
+  <div class="place">東京</div>
+  <div class="now" id="now">…</div>
+  <div class="week" id="week"></div>
+  <div class="src">天気: Open-Meteo</div>
+</div>
+<script>
+  // 時計(日本時間)
+  const DAYS = ["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
+  const pad = n => String(n).padStart(2, "0");
+  function tick() {
+    const jst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
+    document.getElementById("day").textContent = DAYS[jst.getDay()];
+    document.getElementById("date").textContent =
+      jst.getFullYear() + "年" + (jst.getMonth() + 1) + "月" + jst.getDate() + "日";
+    document.getElementById("time").textContent =
+      pad(jst.getHours()) + ":" + pad(jst.getMinutes()) + ":" + pad(jst.getSeconds());
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // 天気(位置はぼかしてある)
+  const URL = "https://api.open-meteo.com/v1/forecast?latitude=35.7&longitude=139.6"
+    + "&current=temperature_2m,weather_code"
+    + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+    + "&timezone=Asia%2FTokyo&forecast_days=7";
+  const WD = ["日","月","火","水","木","金","土"];
+  function icon(c) {
+    if (c === 0) return ["☀", "晴れ"];
+    if (c <= 2) return ["🌤", "晴れ時々くもり"];
+    if (c === 3) return ["☁", "くもり"];
+    if (c <= 48) return ["🌫", "霧"];
+    if (c <= 57) return ["🌦", "霧雨"];
+    if (c <= 67) return ["☂", "雨"];
+    if (c <= 77) return ["❄", "雪"];
+    if (c <= 82) return ["☔", "にわか雨"];
+    if (c <= 86) return ["🌨", "にわか雪"];
+    return ["⛈", "雷雨"];
+  }
+  function loadWeather() {
+    fetch(URL).then(r => r.json()).then(j => {
+      const [ic, word] = icon(j.current.weather_code);
+      document.getElementById("now").innerHTML =
+        ic + " " + Math.round(j.current.temperature_2m) + "℃<small>" + word + "</small>";
+      const w = document.getElementById("week");
+      w.innerHTML = "";
+      j.daily.time.forEach((t, i) => {
+        const dt = new Date(t + "T00:00:00+09:00");
+        const [di] = icon(j.daily.weather_code[i]);
+        const el = document.createElement("div");
+        el.className = "d";
+        el.innerHTML = (i === 0 ? "今日" : WD[dt.getDay()]) + "<i>" + di + "</i><b>"
+          + Math.round(j.daily.temperature_2m_max[i]) + "</b> <span>"
+          + Math.round(j.daily.temperature_2m_min[i]) + "</span>";
+        w.appendChild(el);
+      });
+    }).catch(() => {
+      document.getElementById("now").innerHTML = "<small>天気を取れませんでした</small>";
+    });
+  }
+  loadWeather();
+  setInterval(loadWeather, 30 * 60 * 1000); // 30分ごとに取り直す
+</script>
+</body>
+</html>
