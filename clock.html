@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>こくばんの時計</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif; color:#fff;
+    background:
+      radial-gradient(ellipse 45% 70% at 6% 85%, rgba(63,90,60,.95) 0%, transparent 70%),
+      radial-gradient(ellipse 45% 75% at 96% 70%, rgba(61,86,64,.95) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(160,185,170,.35) 0%, transparent 70%),
+      linear-gradient(180deg, #4b6151 0%, #2f4236 100%);
+    display:flex; align-items:center; justify-content:center; text-align:center; border-radius:10px; overflow:hidden; }
+  .day { letter-spacing:.35em; font-size:13px; opacity:.9; }
+  .date { font-size:12px; opacity:.75; margin-top:2px; }
+  .time { font-size:clamp(36px, 12vw, 64px); font-weight:700; letter-spacing:.06em; margin:4px 0 2px;
+    font-variant-numeric: tabular-nums; }
+  .msg { font-size:12px; opacity:.8; font-style:italic; }
+</style>
+</head>
+<body>
+<div>
+  <div class="day" id="day">—</div>
+  <div class="date" id="date">—</div>
+  <div class="time" id="time">--:--:--</div>
+  <div class="msg">一歩ずつ、前へ。</div>
+</div>
+<script>
+  const DAYS = ["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
+  const pad = n => String(n).padStart(2, "0");
+  function tick() {
+    const now = new Date();
+    // 日本時間で表示する
+    const jst = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
+    document.getElementById("day").textContent = DAYS[jst.getDay()];
+    document.getElementById("date").textContent =
+      jst.getFullYear() + "年" + (jst.getMonth() + 1) + "月" + jst.getDate() + "日";
+    document.getElementById("time").textContent =
+      pad(jst.getHours()) + ":" + pad(jst.getMinutes()) + ":" + pad(jst.getSeconds());
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
